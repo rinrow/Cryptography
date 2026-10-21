@@ -9,11 +9,6 @@ namespace Crypto.DES
 
     /// <summary>
     /// Реализация процедуры расширения ключа для алгоритма DES
-    /// (FIPS PUB 46-3, раздел «Key Schedule»).
-    ///
-    /// Вход:  64-битный ключ (8 байт). Биты чётности игнорируются
-    ///        на этапе PC-1 (таблица выбирает 56 из 64 бит).
-    /// Выход: 16 раундовых ключей по 48 бит (6 байт каждый).
     /// </summary>
     public sealed class DesKeyExpansion : IKeyExpansion
     {
@@ -23,11 +18,6 @@ namespace Crypto.DES
 
         private const ulong Mask28 = 0xFFFFFFF;
 
-        /// <summary>
-        /// Выполняет расширение 64-битного ключа в 16 раундовых ключей по 48 бит.
-        /// </summary>
-        /// <param name="key">Входной ключ DES — ровно 8 байт.</param>
-        /// <returns>Массив из 16 раундовых ключей, каждый — 6 байт.</returns>
         public byte[][] ExpandKey(byte[] key)
         {
             if (key is null)

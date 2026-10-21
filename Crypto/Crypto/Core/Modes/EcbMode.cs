@@ -2,16 +2,6 @@
 
 namespace Crypto.Core.Modes;
 
-/// <summary>
-/// Режим ECB (Electronic Codebook).
-///
-/// Каждый блок шифруется/дешифруется независимо:
-///   C_i = E(P_i)
-///   P_i = D(C_i)
-///
-/// IV не используется. Режим не хранит состояние,
-/// поэтому один экземпляр можно переиспользовать.
-/// </summary>
 public sealed class EcbMode : IBlockCipherMode
 {
     public EcbMode(int blockSize)
@@ -32,8 +22,7 @@ public sealed class EcbMode : IBlockCipherMode
 
     public void SetIV(byte[] iv)
     {
-        // ECB не использует IV. Молча игнорируем,
-        // чтобы контекст мог вызывать SetIV единообразно.
+        
     }
 
     public byte[] EncryptBlock(ISymmetricCipher cipher, byte[] plainBlock, CipherState st)

@@ -3,21 +3,6 @@ using Crypto.Core.BitOperations;
 
 namespace Crypto.Core.Modes;
 
-/// <summary>
-/// Режим CTR (Counter).
-///
-/// Шифрование:  O_i = E(IV + i), C_i = P_i XOR O_i
-/// Дешифрование: O_i = E(IV + i), P_i = C_i XOR O_i
-///
-/// Особенности:
-///   - Шифрование и дешифрование идентичны (используется только E).
-///   - O_i зависит только от номера блока i, не от данных.
-///   - Полный параллелизм в оба направления.
-///   - IV — целый блок (BlockSize байт). counter_i = IV + i,
-///     где сложение — big-endian с переносом через байты.
-///
-/// Режим stateless: состояние — CipherState.Counter (номер блока).
-/// </summary>
 public sealed class CtrMode : IBlockCipherMode
 {
     private byte[]? _iv;
@@ -65,12 +50,6 @@ public sealed class CtrMode : IBlockCipherMode
         return EncryptBlock(cipher, cipherBlock, state);
     }
 
-    // ------------------------------------------------------------------
-
-    /// <summary>
-    /// Формирует counter-block: counter_i = IV + i.
-    /// Сложение big-endian с переносом через байты.
-    /// </summary>
     private byte[] BuildCounterBlock(long counter)
     {
         if (_iv is null)
@@ -80,10 +59,8 @@ public sealed class CtrMode : IBlockCipherMode
         if (counter < 0)
             throw new ArgumentOutOfRangeException(nameof(counter));
 
-        // Копируем IV, чтобы не портить.
         byte[] result = (byte[])_iv.Clone();
 
-        // Прибавляем counter к result, начиная с младшего байта (индекс BlockSize - 1).
         long carry = counter;
         int byteIndex = BlockSize - 1;
 

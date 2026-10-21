@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="RSA_lab/RSA_lab.csproj" />
+  <Project Path="RSA_tests/RSA_tests.csproj" Id="d9cda815-559c-4266-bf6e-c9ff2af49c16" />
+</Solution>

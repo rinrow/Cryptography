@@ -4,15 +4,9 @@ using System.Text;
 
 namespace Crypto.Core.BitOperations
 {
-    /// <summary>
-    /// Порядок индексации битов в байте.
-    /// </summary>
     public enum BitIndexing
     {
-        /// <summary>Бит 0 — младший (LSB). Нумерация: 0..7 в байте.</summary>
         FromLsb,
-
-        /// <summary>Бит 0 — старший (MSB). Нумерация: 0..7 в байте.</summary>
         FromMsb
     }
 
@@ -49,7 +43,6 @@ namespace Crypto.Core.BitOperations
                 throw new ArgumentOutOfRangeException(nameof(logicalIndex));
 
             if (GetBit(data, logicalIndex, indexing, startBitNumber) == val) return;
-
 
             int ind = logicalIndex - startBitNumber;
 

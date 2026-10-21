@@ -35,7 +35,6 @@ public sealed class CbcMode : IBlockCipherMode
         EnsureBlock(plainBlock);
         EnsureState(state);
 
-        // previous = state.PreviousCipher, если задан; иначе — _iv
         byte[] previous = state.PreviousCipher ?? _iv
             ?? throw new InvalidOperationException(
                 "PreviousCipher is not set and IV was not configured.");

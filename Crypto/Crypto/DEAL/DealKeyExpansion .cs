@@ -4,18 +4,6 @@ using Crypto.DES;
 
 namespace Crypto.DEAL;
 
-/// <summary>
-/// Расширение ключа DEAL (упрощённая схема для лабораторной).
-///
-/// Вход: 128-битный ключ (16 байт).
-/// Выход: 6 раундовых ключей по 8 байт.
-///
-/// Схема:
-///   K_A = key[0..8], K_B = key[8..16]
-///   extended = K_A || K_B || K_A (24 байта)
-///   RK_i = DES(extended[i*8 .. i*8+8], const_i)
-///   где const_i = 8-байтовый блок со значением i в младшем байте.
-/// </summary>
 public sealed class DealKeyExpansion : IKeyExpansion
 {
     public const int Rounds = 6;

@@ -6,6 +6,19 @@ namespace CryptoTests.ModeAndPaddingTests;
 public class ZerosPaddingTests
 {
     [TestMethod]
+    public void Pad_tt()
+    {
+        var padding = new ZerosPadding(8);
+        byte[] data = { 0};
+
+        byte[] padded = padding.Pad(data);
+
+        Assert.AreEqual(8, padded.Length);
+        CollectionAssert.AreEqual(
+            new byte[] { 0, 0, 0, 0, 0, 0, 0, 0 }, padded);
+    }
+
+    [TestMethod]
     public void Pad_NonMultipleOfBlockSize_AddsZeros()
     {
         var padding = new ZerosPadding(8);

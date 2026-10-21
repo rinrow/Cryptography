@@ -5,23 +5,8 @@ using Crypto.Core.Padding;
 
 namespace Crypto.Core.Context;
 
-/// <summary>
-/// Контекст выполнения симметричного криптографического алгоритма.
-///
-/// Объединяет:
-///   - блочный шифр (ISymmetricCipher),
-///   - режим шифрования (IBlockCipherMode),
-///   - режим набивки (IPadding).
-///
-/// Предоставляет методы шифрования/дешифрования массивов байтов
-/// и файлов. Где возможно — распараллеливает вычисления.
-/// </summary>
 public sealed class SymmetricCipherContext
 {
-    /// <summary>
-    /// Минимальное количество блоков, при котором включается параллелизм.
-    /// Меньше — накладные расходы Parallel.For не окупаются.
-    /// </summary>
     private const int ParallelThreshold = 16;
 
     private readonly ISymmetricCipher _cipher;
@@ -62,13 +47,6 @@ public sealed class SymmetricCipherContext
         }
     }
 
-    // ==================================================================
-    // Шифрование
-    // ==================================================================
-
-    /// <summary>
-    /// Шифрует данные.
-    /// </summary>
     public byte[] Encrypt(byte[] data)
     {
         if (data is null) throw new ArgumentNullException(nameof(data));
@@ -86,14 +64,10 @@ public sealed class SymmetricCipherContext
         return result;
     }
 
-    /// <summary>
-    /// Асинхронно шифрует данные.
-    /// </summary>
     public Task<byte[]> EncryptAsync(byte[] data)
     {
         if (data is null) throw new ArgumentNullException(nameof(data));
 
-        // Выносим в пул потоков, чтобы не блокировать вызывающий поток.
         return Task.Run(() => Encrypt(data));
     }
 
@@ -111,7 +85,6 @@ public sealed class SymmetricCipherContext
             WriteBlock(result, i, blockSize, encrypted);
 
             state.Counter++;
-            // PreviousCipher / PreviousPlain обновляет сам режим.
         }
     }
 
@@ -119,9 +92,7 @@ public sealed class SymmetricCipherContext
     {
         Parallel.For(0, blockCount, i =>
         {
-            // Для параллельного шифрования применимы только ECB и CTR.
-            // В обоих случаях PreviousCipher не нужен: ECB его игнорирует,
-            // CTR использует Counter.
+
             var state = new CipherState
             {
                 Counter = i
@@ -133,13 +104,6 @@ public sealed class SymmetricCipherContext
         });
     }
 
-    // ==================================================================
-    // Дешифрование
-    // ==================================================================
-
-    /// <summary>
-    /// Дешифрует данные.
-    /// </summary>
     public byte[] Decrypt(byte[] data)
     {
         if (data is null) throw new ArgumentNullException(nameof(data));
@@ -161,9 +125,6 @@ public sealed class SymmetricCipherContext
         return _padding.Unpad(result);
     }
 
-    /// <summary>
-    /// Асинхронно дешифрует данные.
-    /// </summary>
     public Task<byte[]> DecryptAsync(byte[] data)
     {
         if (data is null) throw new ArgumentNullException(nameof(data));
@@ -192,11 +153,6 @@ public sealed class SymmetricCipherContext
     {
         Parallel.For(0, blockCount, i =>
         {
-            // Ключевая идея: каждый поток получает СВОЙ CipherState
-            // с правильным PreviousCipher = C_{i-1}.
-            //
-            // Для CBC/CFB/ECB это ровно то, что нужно.
-            // Для CTR PreviousCipher игнорируется, важен Counter.
             var state = new CipherState
             {
                 Counter = i,
@@ -211,14 +167,6 @@ public sealed class SymmetricCipherContext
         });
     }
 
-    // ==================================================================
-    // Работа с файлами
-    // ==================================================================
-
-    /// <summary>
-    /// Асинхронно шифрует файл.
-    /// Результат записывается в <paramref name="outputPath"/>.
-    /// </summary>
     public async Task EncryptFileAsync(string inputPath, string outputPath)
     {
         if (inputPath is null) throw new ArgumentNullException(nameof(inputPath));
@@ -253,34 +201,27 @@ public sealed class SymmetricCipherContext
 
         while (currentLen == blockSize)
         {
-            // Пробуем прочитать следующий блок, чтобы понять, последний ли текущий.
             int nextLen = await ReadFullBlockAsync(input, next, blockSize)
                 .ConfigureAwait(false);
 
             if (nextLen == blockSize)
             {
-                // Текущий блок — не последний. Шифруем как есть.
                 byte[] encrypted = _mode.EncryptBlock(_cipher, current, state);
                 await output.WriteAsync(encrypted, 0, blockSize).ConfigureAwait(false);
 
                 state.Counter++;
 
-                // Сдвигаем буферы.
                 (current, next) = (next, current);
                 currentLen = nextLen;
             }
             else
             {
-                // Текущий блок — последний. nextLen ∈ [0, blockSize).
-                // Собираем "хвост": current + next[0..nextLen].
                 byte[] tail = new byte[blockSize + nextLen];
                 Buffer.BlockCopy(current, 0, tail, 0, blockSize);
                 Buffer.BlockCopy(next, 0, tail, blockSize, nextLen);
 
-                // Применяем набивку ко всему хвосту.
                 byte[] paddedTail = _padding.Pad(tail);
 
-                // Шифруем и пишем все блоки хвоста.
                 for (int offset = 0; offset < paddedTail.Length; offset += blockSize)
                 {
                     byte[] block = new byte[blockSize];
@@ -292,12 +233,10 @@ public sealed class SymmetricCipherContext
                     state.Counter++;
                 }
 
-                return; // готово
+                return; 
             }
         }
 
-        // Сюда попадаем, только если файл пустой (currentLen == 0).
-        // Тогда набивка — это один блок.
         if (currentLen == 0)
         {
             byte[] paddedTail = _padding.Pad(Array.Empty<byte>());
@@ -314,9 +253,6 @@ public sealed class SymmetricCipherContext
         }
     }
 
-    /// <summary>
-    /// Асинхронно дешифрует файл.
-    /// </summary>
     public async Task DecryptFileAsync(string inputPath, string outputPath)
     {
         if (inputPath is null) throw new ArgumentNullException(nameof(inputPath));
@@ -341,7 +277,7 @@ public sealed class SymmetricCipherContext
             .ConfigureAwait(false);
 
         if (currentLen == 0)
-            throw new InvalidDataException("Encrypted file is empty.");
+            return;
 
         if (currentLen != blockSize)
             throw new InvalidDataException(
@@ -355,7 +291,6 @@ public sealed class SymmetricCipherContext
 
             if (nextLen == blockSize)
             {
-                // Текущий блок — не последний. Расшифровываем и пишем.
                 byte[] decrypted = _mode.DecryptBlock(_cipher, current, state);
                 
                 await output.WriteAsync(decrypted, 0, blockSize).ConfigureAwait(false);
@@ -365,17 +300,12 @@ public sealed class SymmetricCipherContext
             }
             else
             {
-                // Текущий блок — последний. nextLen должен быть 0,
-                // иначе файл повреждён (длина не кратна blockSize).
                 if (nextLen != 0)
                     throw new InvalidDataException(
                         "Encrypted file size must be a multiple of the block size.");
                 
                 byte[] decryptedLast = _mode.DecryptBlock(_cipher, current, state);
 
-                // Снимаем набивку с последнего блока.
-                // _padding.Unpad работает с массивом, длина которого кратна BlockSize,
-                // поэтому передаём один блок.
                 byte[] unpadded = _padding.Unpad(decryptedLast);
 
                 await output.WriteAsync(unpadded, 0, unpadded.Length).ConfigureAwait(false);
@@ -386,14 +316,6 @@ public sealed class SymmetricCipherContext
         }
     }
 
-    // ==================================================================
-    // Вспомогательные методы
-    // ==================================================================
-
-    /// <summary>
-    /// Читает из потока до <paramref name="count"/> байт или до конца файла.
-    /// Возвращает фактически прочитанное количество байт.
-    /// </summary>
     private static async Task<int> ReadFullBlockAsync(
         Stream stream, byte[] buffer, int count)
     {
@@ -419,10 +341,6 @@ public sealed class SymmetricCipherContext
     {
         Buffer.BlockCopy(block, 0, destination, blockIndex * blockSize, blockSize);
     }
-
-    // ==================================================================
-    // Фабрики
-    // ==================================================================
 
     private static int GetBlockSize(ISymmetricCipher cipher)
     {

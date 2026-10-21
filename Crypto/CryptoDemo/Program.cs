@@ -28,7 +28,7 @@ public static class InteractiveDemo
 
         string? bPath = "C:\\Users\\RinRow\\Desktop\\res";
 
-        string? cPath = "C:\\Users\\RinRow\\Desktop\\out.mp4";
+        string? cPath = "C:\\Users\\RinRow\\Desktop\\out.bin";
 
         CipherMode mode;
         PaddingMode padding;
@@ -74,15 +74,6 @@ public static class InteractiveDemo
             ctx.DecryptFileAsync(bPath, cPath).GetAwaiter().GetResult();
             Console.WriteLine($"      Готово. Размер: {new FileInfo(cPath).Length} байт");
 
-            // 3. Проверяем round-trip
-            byte[] original = File.ReadAllBytes(aPath);
-            byte[] restored = File.ReadAllBytes(cPath);
-            bool ok = original.AsSpan().SequenceEqual(restored);
-
-            Console.WriteLine();
-            Console.WriteLine($"Round-trip: {(ok ? "OK" : "FAIL")}");
-            if (!ok)
-                Console.WriteLine("ВНИМАНИЕ: расшифрованный файл не совпадает с исходным!");
         }
         catch (Exception ex)
         {

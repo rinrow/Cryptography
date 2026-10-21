@@ -3,22 +3,6 @@ using Crypto.Core.BitOperations;
 
 namespace Crypto.Core.Modes;
 
-/// <summary>
-/// Режим PCBC (Propagating Cipher Block Chaining).
-///
-/// Шифрование:  C_i = E(P_i XOR (P_{i-1} XOR C_{i-1})),  P_{-1} XOR C_{-1} = IV
-/// Дешифрование: P_i = D(C_i) XOR (P_{i-1} XOR C_{i-1})
-///
-/// Для первого блока обратная связь — только IV (аналогично CBC):
-///   C_0 = E(P_0 XOR IV)
-///   P_0 = D(C_0) XOR IV
-///
-/// Режим stateless: состояние живёт в CipherState.
-/// Меняемые поля: PreviousCipher (C_{i-1}), PreviousPlain (P_{i-1}).
-///
-/// Параллелизм невозможен ни при шифровании, ни при дешифровании:
-/// P_i зависит от P_{i-1}, который вычисляется последовательно.
-/// </summary>
 public sealed class PcbcMode : IBlockCipherMode
 {
     private byte[]? _iv;
@@ -51,14 +35,12 @@ public sealed class PcbcMode : IBlockCipherMode
         EnsureBlock(plainBlock);
         EnsureState(state);
 
-        // feedback = P_{i-1} XOR C_{i-1}, или IV для первого блока
         byte[] feedback = ComputeFeedback(state);
 
         // C_i = E(P_i XOR feedback)
         byte[] xored = BitUtils.Xor(plainBlock, feedback);
         byte[] cipherBlock = cipher.EncryptBlock(xored);
 
-        // Обновляем состояние: P_{i-1} := P_i, C_{i-1} := C_i
         state.PreviousCipher = (byte[])cipherBlock.Clone();
         state.PreviousPlain = (byte[])plainBlock.Clone();
 
@@ -70,14 +52,12 @@ public sealed class PcbcMode : IBlockCipherMode
         EnsureBlock(cipherBlock);
         EnsureState(state);
 
-        // feedback = P_{i-1} XOR C_{i-1}, или IV для первого блока
         byte[] feedback = ComputeFeedback(state);
 
         // P_i = D(C_i) XOR feedback
         byte[] decrypted = cipher.DecryptBlock(cipherBlock);
         byte[] plainBlock = BitUtils.Xor(decrypted, feedback);
 
-        // Обновляем состояние: P_{i-1} := P_i, C_{i-1} := C_i
         state.PreviousCipher = (byte[])cipherBlock.Clone();
         state.PreviousPlain = (byte[])plainBlock.Clone();
 
@@ -94,7 +74,6 @@ public sealed class PcbcMode : IBlockCipherMode
     {
         if (state.PreviousPlain is null)
         {
-            // Первый блок: feedback = IV
             return _iv
                 ?? throw new InvalidOperationException(
                     "PCBC requires IV for the first block, but it was not set.");
