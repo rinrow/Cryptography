@@ -1,5 +1,7 @@
 <Solution>
+  <Project Path="AES_test/AES_test.csproj" Id="8e9f07fc-73e0-495a-81ef-4418871badec" />
   <Project Path="Crypto/Crypto.csproj" />
   <Project Path="CryptoDemo/CryptoDemo.csproj" Id="17431fd4-4f56-41b6-8bde-49924b148645" />
   <Project Path="CryptoTests/CryptoTests.csproj" Id="a9d1cb4a-4d67-4306-8d3a-bbb8e16b3986" />
+  <Project Path="Rijndael/Rijndael.csproj" Id="7b33966f-b491-470e-908b-1a195cb49b8d" />
 </Solution>

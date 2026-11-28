@@ -3,6 +3,10 @@ using Crypto.Core.Enums;
 using Crypto.Core.Interfaces;
 using Crypto.DEAL;
 using Crypto.DES;
+using Crypto.TripleDES;
+using Crypto.Rijndael;
+using Rijndael.Core;
+using Rijndael.Gf256.Implementations;
 using System;
 
 namespace CryptoDemo;
@@ -24,11 +28,11 @@ public static class InteractiveDemo
 
     public static void Run()
     {
-        string? aPath = "C:\\Users\\RinRow\\Desktop\\in.mp4";
+        string? aPath = "C:\\Users\\RinRow\\Desktop\\in.txt";
 
         string? bPath = "C:\\Users\\RinRow\\Desktop\\res";
 
-        string? cPath = "C:\\Users\\RinRow\\Desktop\\out.bin";
+        string? cPath = "C:\\Users\\RinRow\\Desktop\\out.txt";
 
         CipherMode mode;
         PaddingMode padding;
@@ -47,14 +51,24 @@ public static class InteractiveDemo
 
         int blockSize = cipher switch
         {
-            DesCipher => 8,
-            DealCipher => 16,
+            DesCipher => DesCipher.BlockSizeBytes,
+            DealCipher => DealCipher.BlockSizeBytes,
+            TripleDesCipher => TripleDesCipher.BlockSizeBytes,
+            RijndaelCipher rijndael => rijndael.BlockSizeBytes,
             _ => throw new NotSupportedException()
         };
 
+        int keySize = cipher switch
+        {
+            DesCipher => DesCipher.KeySizeBytes,
+            DealCipher => DealCipher.KeySizeBytes,
+            TripleDesCipher => TripleDesCipher.KeySizeBytes,
+            RijndaelCipher rijndael => rijndael.KeySizeBytes,
+            _ => throw new NotSupportedException()
+        };
 
         byte[] iv = new byte[blockSize];
-        byte[] key = new byte[blockSize];
+        byte[] key = new byte[keySize];
 
         cipher.SetKey(key);
 
@@ -83,17 +97,83 @@ public static class InteractiveDemo
 
     private static ISymmetricCipher AskCipher()
     {
+        Console.WriteLine();
         Console.WriteLine("Алгоритм:");
         Console.WriteLine("1. DES");
         Console.WriteLine("2. DEAL");
+        Console.WriteLine("3. 3DES");
+        Console.WriteLine("4. Rijndael");
         Console.Write("Выбор: ");
 
         return Console.ReadLine() switch
         {
             "1" => new DesCipher(),
             "2" => new DealCipher(),
+            "3" => new TripleDesCipher(),
+            "4" => AskRijndael(),
             _ => throw new ArgumentException("Неверный алгоритм")
         };
+    }
+
+    private static RijndaelCipher AskRijndael()
+    {
+        int blockSizeBits = AskRijndaelSize("Размер блока");
+        int keySizeBits = AskRijndaelSize("Размер ключа");
+        byte modulus = AskRijndaelModulus();
+
+        Console.WriteLine();
+        Console.WriteLine(
+            $"Rijndael: блок {blockSizeBits} бит, ключ {keySizeBits} бит, "
+            + $"модуль GF(2^8) = 0x{modulus:X2} "
+            + $"({new BinaryPolynomial(0x100u | modulus)})");
+
+        return new RijndaelCipher(blockSizeBits, keySizeBits, modulus);
+    }
+
+    private static int AskRijndaelSize(string title)
+    {
+        Console.WriteLine();
+        Console.WriteLine($"{title} (бит):");
+        Console.WriteLine("1. 128");
+        Console.WriteLine("2. 192");
+        Console.WriteLine("3. 256");
+        Console.Write("Выбор: ");
+
+        return Console.ReadLine() switch
+        {
+            "1" => 128,
+            "2" => 192,
+            "3" => 256,
+            _ => throw new ArgumentException($"Неверный {title.ToLowerInvariant()}")
+        };
+    }
+
+    private static byte AskRijndaelModulus()
+    {
+        IReadOnlyList<byte> polynomials = new Gf256Service().GetIrreduciblePolynomials();
+
+        Console.WriteLine();
+        Console.WriteLine("Неприводимый над GF(2) полином степени 8:");
+
+        for (int i = 0; i < polynomials.Count; i++)
+        {
+            byte modulus = polynomials[i];
+            string polynomial = new BinaryPolynomial(0x100u | modulus).ToString();
+            string mark = modulus == RijndaelCipher.DefaultModulus ? "  (AES)" : string.Empty;
+
+            Console.WriteLine($"{i + 1,2}. 0x{modulus:X2}  {polynomial}{mark}");
+        }
+
+        Console.Write("Выбор: ");
+
+        if (!int.TryParse(Console.ReadLine(), out int choice)
+            || choice < 1
+            || choice > polynomials.Count)
+        {
+            throw new ArgumentException("Неверный неприводимый полином");
+        }
+
+        return polynomials[choice - 1];
     }
 
     private static CipherMode AskMode()

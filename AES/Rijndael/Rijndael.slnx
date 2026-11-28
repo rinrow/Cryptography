@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="AES_test/AES_test.csproj" Id="a5c0f023-9294-481c-8c27-695c0dff64a9" />
+  <Project Path="Rijndael/Rijndael.csproj" />
+</Solution>

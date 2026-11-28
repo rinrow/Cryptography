@@ -57,7 +57,7 @@ class Program
 
         Console.WriteLine($"Атака: Success = {result.Success}");
         Console.WriteLine($"Найденное d:  {result.D}");
-        Console.WriteLine($"Найденное φ:  {result.Phi}");
+        Console.WriteLine($"Найденное phi:  {result.Phi}");
         Console.WriteLine($"Подходящих дробей: {result.Convergents.Count}");
         Console.WriteLine();
 

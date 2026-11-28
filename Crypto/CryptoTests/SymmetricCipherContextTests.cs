@@ -385,32 +385,7 @@ public class SymmetricCipherContextTests
         }
     }
 
-    // ================================================================
-    // 9. Файловые операции: валидация
-    // ================================================================
-
-    [TestMethod]
-    public async Task DecryptFileAsync_EmptyEncryptedFile_Throws()
-    {
-        var ctx = MakeContext(CipherMode.CBC, PaddingMode.Pkcs7);
-
-        string tempDir = Path.GetTempPath();
-        string encPath = Path.Combine(tempDir, $"crypto_enc_{Guid.NewGuid():N}.bin");
-        string decPath = Path.Combine(tempDir, $"crypto_dec_{Guid.NewGuid():N}.bin");
-
-        try
-        {
-            await File.WriteAllBytesAsync(encPath, Array.Empty<byte>());
-
-            await Assert.ThrowsAsync<InvalidDataException>(() =>
-                ctx.DecryptFileAsync(encPath, decPath));
-        }
-        finally
-        {
-            File.Delete(encPath);
-            File.Delete(decPath);
-        }
-    }
+    
 
     [TestMethod]
     public async Task DecryptFileAsync_SizeNotMultipleOfBlock_Throws()

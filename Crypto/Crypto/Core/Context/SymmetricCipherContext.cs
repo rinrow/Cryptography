@@ -348,6 +348,8 @@ public sealed class SymmetricCipherContext
         {
             DES.DesCipher => DES.DesCipher.BlockSizeBytes,
             DEAL.DealCipher => DEAL.DealCipher.BlockSizeBytes,
+            TripleDES.TripleDesCipher => TripleDES.TripleDesCipher.BlockSizeBytes,
+            global::Crypto.Rijndael.RijndaelCipher rijndael => rijndael.BlockSizeBytes,
             _ => throw new NotSupportedException(
                 $"Unknown cipher type: {cipher.GetType().Name}")
         };

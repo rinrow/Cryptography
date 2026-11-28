@@ -1,8 +1,9 @@
 ﻿using Crypto.Core.BitOperations;
 using Crypto.DES;
 using System;
-using System.Collections.Specialized;
-
+using Rijndael.Gf256;
+using Rijndael.Gf256.Implementations;
+using Rijndael.Core;
 // TODO чтение из файла не полностью(блоками)
 
 class Program
@@ -21,6 +22,14 @@ class Program
 
     static void Main()
     {
+        var gf = new Gf256Service();
+
+        for (uint i = 2; i < 5; i++)
+        {
+            var p = new BinaryPolynomial(i);
+            Console.WriteLine($"i = {i}, p = {p}, isIrredictable = {gf.IsIrreducible(p)}");
+        }
+
         var f = new DesRoundFunction();
 
         byte[] r0 = { 0xF0, 0xAA, 0xF0, 0xAA };
