@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="DH/DH.csproj" />
+  <Project Path="DH_tests/DH_tests.csproj" />
+</Solution>
