@@ -3,9 +3,7 @@ using System.Numerics;
 namespace DH.Core;
 
 /// <summary>
-/// Арифметические операции, необходимые для лабораторной работы.
-/// Реализации намеренно написаны вручную; из стандартной библиотеки
-/// используется только BigInteger.
+/// Арифметические операции
 /// </summary>
 public static class IntegerMath
 {

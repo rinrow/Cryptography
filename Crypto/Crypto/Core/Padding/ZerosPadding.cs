@@ -1,21 +1,5 @@
 ﻿namespace Crypto.Core.Padding;
 
-/// <summary>
-/// Набивка нулями (Zeros).
-///
-/// Байты набивки — нули. Длина набивки — от 1 до BlockSize.
-///
-/// ВАЖНО: если данные уже кратны BlockSize, набивка НЕ добавляется.
-/// Иначе невозможно было бы отличить набивку от данных, заканчивающихся нулями.
-///
-/// Следствие: Unpad не может однозначно восстановить исходные данные,
-/// если они заканчивались нулями. Это фундаментальное свойство Zeros,
-/// а не баг реализации. Используйте, когда:
-///   - длина исходных данных известна заранее (например, хранится отдельно),
-///   - данные заведомо не заканчиваются нулями.
-///
-/// Для надёжного round-trip используйте PKCS7, ANSI X.923 или ISO 10126.
-/// </summary>
 public sealed class ZerosPadding : IPadding
 {
     public ZerosPadding(int blockSize)
@@ -56,14 +40,13 @@ public sealed class ZerosPadding : IPadding
                 $"Padded data length must be a positive multiple of {BlockSize}.",
                 nameof(data));
 
-        // Идём с конца, пока не встретим ненулевой байт.
-        // Всё, что после него — набивка.
-        //
-        // ВНИМАНИЕ: если исходные данные заканчивались нулями,
-        // они тоже будут отрезаны. Это свойство Zeros.
         int end = data.Length;
-        while (end > 0 && data[end - 1] == 0)
+        int cnt = 0;
+        while (end > 0 && data[end - 1] == 0 && cnt < 7)
+        {
             end--;
+            cnt++;
+        }
 
         byte[] result = new byte[end];
         Buffer.BlockCopy(data, 0, result, 0, end);

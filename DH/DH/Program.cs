@@ -105,8 +105,8 @@ switch (command)
 static void PrintUsage()
 {
     Console.WriteLine("Использование:");
-    Console.WriteLine("  dotnet run --project DH/DH              — ввести n и найти первообразные корни в Z_n");
-    Console.WriteLine("  dotnet run --project DH/DH -- roots [n] — то же, но n можно передать аргументом");
-    Console.WriteLine("  dotnet run --project DH/DH -- dh [bits] — запустить два процесса Алисы и Боба через канал");
-    Console.WriteLine("  dotnet run --project DH/DH -- all       — оба демонстрационных сценария");
+    Console.WriteLine("  dotnet run --project DH/DH.csproj              — ввести n и найти первообразные корни в Z_n");
+    Console.WriteLine("  dotnet run --project DH/DH.csproj -- roots [n] — то же, но n можно передать аргументом");
+    Console.WriteLine("  dotnet run --project DH/DH.csproj -- dh [bits] — запустить два процесса Алисы и Боба через канал");
+    Console.WriteLine("  dotnet run --project DH/DH.csproj -- all       — оба демонстрационных сценария");
 }
